@@ -21,6 +21,9 @@ function createAuth() {
     appName: 'CaterPro',
     // Origin of this API; Better Auth appends its default basePath "/api/auth".
     baseURL: env.betterAuthUrl,
+    // Origins allowed to make cross-origin auth calls (Better Auth origin/CSRF checks).
+    // Built in config/env.ts: local frontend origin in dev, production URLs from env.
+    trustedOrigins: env.betterAuthTrustedOrigins,
     // Falls back to the BETTER_AUTH_SECRET env var / better-auth's dev default when
     // empty. Production already failed fast in config/env.ts if the secret is missing.
     secret: env.betterAuthSecret || undefined,
