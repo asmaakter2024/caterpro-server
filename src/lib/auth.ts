@@ -1,0 +1,77 @@
+import { betterAuth } from 'better-auth';
+import { mongodbAdapter } from 'better-auth/adapters/mongodb';
+import { jwt } from 'better-auth/plugins';
+import { toNodeHandler } from 'better-auth/node';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { env } from '../config/env.js';
+import { getMongoClient } from '../config/db.js';
+import { ApiError } from './apiError.js';
+
+/**
+ * Better Auth instance: MongoDB adapter + JWT plugin + profile schema extension
+ * (PROJECT_ARCHITECTURE.md §3, §5). The `users` collection is owned by Better Auth —
+ * we only register extra fields here, never a second competing schema.
+ *
+ * Built lazily on first use so the server can start without credentials.
+ */
+function createAuth() {
+  const googleEnabled = Boolean(env.googleClientId && env.googleClientSecret);
+
+  return betterAuth({
+    appName: 'CaterPro',
+    // Origin of this API; Better Auth appends its default basePath "/api/auth".
+    baseURL: env.betterAuthUrl,
+    // Falls back to the BETTER_AUTH_SECRET env var / better-auth's dev default when
+    // empty. Production already failed fast in config/env.ts if the secret is missing.
+    secret: env.betterAuthSecret || undefined,
+    // `usePlural` aligns Better Auth's collections with the architecture:
+    // users, sessions, accounts, verifications.
+    database: mongodbAdapter(getMongoClient().db(), { usePlural: true }),
+    emailAndPassword: { enabled: true },
+    socialProviders: googleEnabled
+      ? { google: { clientId: env.googleClientId, clientSecret: env.googleClientSecret } }
+      : undefined,
+    user: {
+      // Profile fields from §3. `input: false` means clients can never set them —
+      // role/isActive are backend-controlled only.
+      additionalFields: {
+        role: { type: 'string', required: false, defaultValue: 'CUSTOMER', input: false },
+        isActive: { type: 'boolean', required: false, defaultValue: true, input: false },
+        phone: { type: 'string', required: false },
+        address: { type: 'string', required: false },
+        businessName: { type: 'string', required: false },
+        businessDescription: { type: 'string', required: false },
+        businessPhone: { type: 'string', required: false },
+        businessAddress: { type: 'string', required: false },
+        businessImage: { type: 'string', required: false },
+      },
+    },
+    // JWT plugin: issues the bearer tokens the frontend sends on API calls.
+    plugins: [jwt()],
+  });
+}
+
+type AuthInstance = ReturnType<typeof createAuth>;
+
+let authInstance: AuthInstance | null = null;
+let nodeHandler: ((req: IncomingMessage, res: ServerResponse) => Promise<void>) | null = null;
+
+/** Cached Better Auth instance (one per process / serverless instance). */
+export function getAuth(): AuthInstance {
+  if (authInstance) return authInstance;
+  if (!env.mongodbUri) {
+    throw new ApiError(503, 'Authentication is not configured (MONGODB_URI is missing)');
+  }
+  authInstance = createAuth();
+  return authInstance;
+}
+
+/**
+ * Express handler for all Better Auth routes (`/api/auth/*`).
+ * Cached after the first call and mounted BEFORE `express.json()`,
+ * because Better Auth reads the raw request stream itself.
+ */
+export async function authNodeHandler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  nodeHandler ??= toNodeHandler(getAuth());
+  await nodeHandler(req, res);
+}
