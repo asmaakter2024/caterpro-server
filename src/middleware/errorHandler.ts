@@ -38,11 +38,15 @@ export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, next) => 
 
   const message = isApiError
     ? error.message
-    : env.isProduction
-      ? 'Internal server error'
-      : err instanceof Error
+    : status < 500
+      ? typeof err?.message === 'string' && err.message
         ? err.message
-        : String(err ?? 'Internal server error');
+        : 'Bad request'
+      : env.isProduction
+        ? 'Internal server error'
+        : err instanceof Error
+          ? err.message
+          : String(err ?? 'Internal server error');
 
   const body: Record<string, unknown> = { success: false, message };
   if (isApiError && error.details?.length) body.errors = error.details;
