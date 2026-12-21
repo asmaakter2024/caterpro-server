@@ -19,7 +19,10 @@ interface ErrorLike {
  * - Anything else → 500 with a generic message in production
  *   (no stack traces leaked); full detail only in development.
  */
-export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+  // Response already started — delegate to Express's default handler.
+  if (res.headersSent) return next(error);
+
   const err = error as ErrorLike;
   const isApiError = error instanceof ApiError;
 
