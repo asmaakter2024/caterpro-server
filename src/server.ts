@@ -7,6 +7,7 @@ import { authNodeHandler } from './lib/auth.js';
 import { apiErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { packageRoutes } from './modules/packages/routes.js';
 
 /**
  * Express application — used by the Vercel handler (api/index.ts)
@@ -43,6 +44,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // Feature modules — mounted here as they are implemented:
 app.use('/api/health', healthRoutes);
+app.use('/api/packages', packageRoutes);
 
 app.use(notFoundHandler);
 app.use(apiErrorHandler);
