@@ -7,7 +7,7 @@ import { authNodeHandler } from './lib/auth.js';
 import { apiErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
-import { packageRoutes } from './modules/packages/routes.js';
+import { packageRoutes, packageManageRoutes } from './modules/packages/routes.js';
 import { adminCategoryRoutes, categoryRoutes } from './modules/categories/routes.js';
 
 /**
@@ -48,6 +48,9 @@ app.use('/api/health', healthRoutes);
 app.use('/api/packages', packageRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/admin/categories', adminCategoryRoutes);
+app.use('/api/manager/packages', packageManageRoutes);
+// Admin alias — same role-aware handlers (admin sees/edits everything).
+app.use('/api/admin/packages', packageManageRoutes);
 
 app.use(notFoundHandler);
 app.use(apiErrorHandler);
