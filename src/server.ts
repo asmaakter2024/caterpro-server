@@ -6,6 +6,7 @@ import { corsOptions } from './config/cors.js';
 import { authNodeHandler } from './lib/auth.js';
 import { apiErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { authRoutes } from './modules/auth/routes.js';
 
 /**
  * Express application — used by the Vercel handler (api/index.ts)
@@ -14,7 +15,8 @@ import { healthRoutes } from './modules/health/routes.js';
  * Middleware order matters:
  * 1. CORS
  * 2. raw body for the Stripe webhook (signature verification, §7)
- * 3. Better Auth (reads the raw stream itself) → before express.json()
+ * 3. CaterPro auth module (GET /api/auth/me) → then Better Auth handler
+ *    (reads the raw stream itself) → before express.json()
  * 4. express.json() for every other route
  * 5. feature modules (added per stage)
  * 6. 404 + centralized error handler
@@ -28,6 +30,11 @@ app.use(cors(corsOptions));
 
 // Stripe webhooks need the RAW body for signature verification.
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
+
+// CaterPro's custom auth endpoints (e.g. GET /api/auth/me) must be matched
+// BEFORE Better Auth's catch-all /api/auth/* handler; unmatched paths inside
+// this router fall through to Better Auth as before.
+app.use('/api/auth', authRoutes);
 
 // Better Auth routes (register / sign-in / Google / session / JWT).
 app.all('/api/auth/*path', authNodeHandler);
