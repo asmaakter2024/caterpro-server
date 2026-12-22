@@ -1,4 +1,4 @@
-import type { Collection, Document } from 'mongodb';
+import { ObjectId, type Collection, type Document } from 'mongodb';
 import { getCollection } from './index.js';
 
 /** Public package DTO — §3 `packages`, returned by the public list endpoint. */
@@ -68,6 +68,17 @@ async function packages(): Promise<Collection<PackageDoc>> {
 /** Total number of public packages matching the filter (drives pagination). */
 export async function countPublicPackages(filter: PackageListFilter): Promise<number> {
   return (await packages()).countDocuments(buildFilter(filter));
+}
+
+/**
+ * How many packages reference a category — lets the categories service block
+ * deleting a category that is still in use. Matches string and ObjectId forms.
+ */
+export async function countPackagesByCategory(categoryId: string): Promise<number> {
+  if (!ObjectId.isValid(categoryId)) return 0;
+  return (await packages()).countDocuments({
+    category: { $in: [categoryId, new ObjectId(categoryId)] },
+  });
 }
 
 /** One page of public packages, sorted by price; menuItems excluded from lists. */
