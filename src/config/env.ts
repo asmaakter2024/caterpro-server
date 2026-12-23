@@ -90,6 +90,11 @@ export const env = {
 
   // Google Gemini
   geminiApiKey: read('GEMINI_API_KEY'),
+
+  // Cloudinary (signed direct uploads for package images, §11 — secret stays server-side)
+  cloudinaryCloudName: read('CLOUDINARY_CLOUD_NAME'),
+  cloudinaryApiKey: read('CLOUDINARY_API_KEY'),
+  cloudinaryApiSecret: read('CLOUDINARY_API_SECRET'),
 } as const;
 
 /** Non-secret status summary used by the startup log. */

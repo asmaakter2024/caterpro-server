@@ -9,6 +9,7 @@ import {
   listManagerPackages,
   listPackages,
   removePackage,
+  signPackageUpload,
   updatePackage,
 } from './controller.js';
 import {
@@ -41,6 +42,8 @@ packageManageRoutes.use(requireAuth, requireRole('ADMIN', 'CATERING_MANAGER'));
 
 packageManageRoutes.get('/', asyncHandler(listManagerPackages));
 packageManageRoutes.post('/', validate({ body: createPackageBody }), asyncHandler(createPackage));
+// Signed Cloudinary upload params for package images (§11 — secret stays server-side).
+packageManageRoutes.post('/upload-signature', asyncHandler(signPackageUpload));
 packageManageRoutes.patch(
   '/:id',
   validate({ params: packageIdParam, body: updatePackageBody }),

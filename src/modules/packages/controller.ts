@@ -14,6 +14,7 @@ import {
   parsePackageListQuery,
   parseUpdatePackageBody,
 } from './validation.js';
+import { createPackageUploadSignature } from './upload.js';
 
 /**
  * GET /api/packages — public list (no auth).
@@ -71,4 +72,9 @@ export async function removePackage(req: Request, res: Response): Promise<void> 
 
   await deleteManagedPackage(req.user!, param.data.id);
   res.status(200).json({ success: true, id: param.data.id });
+}
+
+/** POST /api/manager/packages/upload-signature — signed params for direct package-image upload (§11). */
+export async function signPackageUpload(_req: Request, res: Response): Promise<void> {
+  res.status(200).json({ success: true, upload: createPackageUploadSignature() });
 }
