@@ -1,5 +1,5 @@
 import { ApiError } from '../../lib/apiError.js';
-import { insertBooking } from '../../db/bookings.js';
+import { findBookingsByCustomer, insertBooking } from '../../db/bookings.js';
 import type { BookingInput, BookingRecord } from '../../db/bookings.js';
 import { findPublicPackageById } from '../../db/packages.js';
 import type { AuthUser } from '../../types/index.js';
@@ -43,4 +43,12 @@ export async function createBookingForCustomer(
   };
 
   return insertBooking(input);
+}
+
+/**
+ * Customer booking list (§4 Bookings): only the authenticated customer's own
+ * bookings — ownership is part of the database query, never a client filter.
+ */
+export async function getCustomerBookings(user: AuthUser): Promise<BookingRecord[]> {
+  return findBookingsByCustomer(user.id);
 }

@@ -116,6 +116,22 @@ export async function insertBooking(input: BookingInput): Promise<BookingRecord>
 }
 
 /**
+ * Customer's own bookings, newest first (§4 Bookings — ownership enforced in
+ * the query). Matches both stored forms of `customer`: string id and ObjectId.
+ */
+export async function findBookingsByCustomer(customerId: string): Promise<BookingRecord[]> {
+  if (!customerId) return [];
+  const customerFilter = ObjectId.isValid(customerId)
+    ? { $in: [customerId, new ObjectId(customerId)] }
+    : customerId;
+  const docs = await (await bookings())
+    .find({ customer: customerFilter })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray();
+  return docs.map(mapBooking);
+}
+
+/**
  * How many bookings reference a package — §3: a package with bookings is
  * never hard-deleted (snapshots keep history intact).
  * Matches both stored forms: string id and ObjectId.
