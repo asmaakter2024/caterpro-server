@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { ApiError } from '../../lib/apiError.js';
+import { createUploadSignature } from '../../lib/cloudinary.js';
 import {
   createCategory as createCategoryService,
   deleteCategoryById,
@@ -51,4 +52,9 @@ export async function removeCategory(req: Request, res: Response): Promise<void>
 
   await deleteCategoryById(param.data.id);
   res.status(200).json({ success: true, id: param.data.id });
+}
+
+/** POST /api/admin/categories/upload-signature — signed params for direct category-image upload. */
+export async function signCategoryUpload(_req: Request, res: Response): Promise<void> {
+  res.status(200).json({ success: true, upload: createUploadSignature('categories') });
 }
