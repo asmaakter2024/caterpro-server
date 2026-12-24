@@ -1,5 +1,119 @@
-import { ObjectId } from 'mongodb';
+import { ObjectId, type Collection, type Document } from 'mongodb';
 import { getCollection } from './index.js';
+
+/** Booking lifecycle states (§3 `bookings.bookingStatus`; payment status lives on `payments`). */
+export type BookingStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'REJECTED'
+  | 'PREPARATION'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+/** Booking DTO returned by the API — §3 `bookings`. */
+export interface BookingRecord {
+  id: string;
+  customer: string;
+  package: string;
+  /** Snapshot of the package at booking time (survives package edits/deletes). */
+  packageName: string;
+  pricePerPerson: number;
+  eventDate: Date | string | null;
+  eventType: string;
+  location: string;
+  guestCount: number;
+  specialInstructions: string;
+  /** Backend-computed minor units: pricePerPerson × guestCount (§7). */
+  totalAmount: number;
+  bookingStatus: BookingStatus;
+  /** Set at creation from `package.manager`. */
+  manager: string;
+  createdAt: Date | string | null;
+  updatedAt: Date | string | null;
+}
+
+/** Input for creating a booking (service computes snapshots + total, status starts PENDING). */
+export interface BookingInput {
+  customer: string;
+  package: string;
+  packageName: string;
+  pricePerPerson: number;
+  eventDate: Date;
+  eventType: string;
+  location: string;
+  guestCount: number;
+  specialInstructions: string;
+  totalAmount: number;
+  manager: string;
+}
+
+interface BookingDoc extends Document {
+  customer?: unknown;
+  package?: unknown;
+  packageName?: string;
+  pricePerPerson?: number;
+  eventDate?: Date;
+  eventType?: string;
+  location?: string;
+  guestCount?: number;
+  specialInstructions?: string;
+  totalAmount?: number;
+  bookingStatus?: BookingStatus;
+  manager?: unknown;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+async function bookings(): Promise<Collection<BookingDoc>> {
+  return getCollection<BookingDoc>('bookings');
+}
+
+function mapBooking(doc: BookingDoc): BookingRecord {
+  return {
+    id: String(doc._id),
+    customer: doc.customer ? String(doc.customer) : '',
+    package: doc.package ? String(doc.package) : '',
+    packageName: doc.packageName ?? '',
+    pricePerPerson: doc.pricePerPerson ?? 0,
+    eventDate: doc.eventDate ?? null,
+    eventType: doc.eventType ?? '',
+    location: doc.location ?? '',
+    guestCount: doc.guestCount ?? 0,
+    specialInstructions: doc.specialInstructions ?? '',
+    totalAmount: doc.totalAmount ?? 0,
+    bookingStatus: doc.bookingStatus ?? 'PENDING',
+    manager: doc.manager ? String(doc.manager) : '',
+    createdAt: doc.createdAt ?? null,
+    updatedAt: doc.updatedAt ?? null,
+  };
+}
+
+/**
+ * Insert a new booking with status PENDING (§4 Bookings). Customer, package
+ * snapshot fields, totalAmount and manager are all resolved server-side.
+ */
+export async function insertBooking(input: BookingInput): Promise<BookingRecord> {
+  const now = new Date();
+  const doc: BookingDoc = {
+    customer: input.customer,
+    package: input.package,
+    packageName: input.packageName,
+    pricePerPerson: input.pricePerPerson,
+    eventDate: input.eventDate,
+    eventType: input.eventType,
+    location: input.location,
+    guestCount: input.guestCount,
+    specialInstructions: input.specialInstructions,
+    totalAmount: input.totalAmount,
+    bookingStatus: 'PENDING',
+    manager: input.manager,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const result = await (await bookings()).insertOne(doc);
+  return mapBooking({ ...doc, _id: result.insertedId });
+}
 
 /**
  * How many bookings reference a package — §3: a package with bookings is
