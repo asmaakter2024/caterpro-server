@@ -1,3 +1,4 @@
+import type { BookingStatus } from '../../db/bookings.js';
 import { ObjectId } from 'mongodb';
 import type { ValidationResult, Validator } from '../../middleware/validate.js';
 
@@ -119,3 +120,75 @@ export function parseCreateBookingBody(raw: unknown): ValidationResult<CreateBoo
 }
 
 export const createBookingBody: Validator = (value) => parseCreateBookingBody(value);
+
+// ---------------------------------------------------------------------------
+// Manager booking status updates (PATCH /api/manager/bookings/:id/status)
+// ---------------------------------------------------------------------------
+
+/** All workflow states accepted by the API; transition rules live in the service. */
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
+  'PENDING',
+  'CONFIRMED',
+  'REJECTED',
+  'PREPARATION',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+];
+
+export interface UpdateBookingStatusBody {
+  bookingStatus: BookingStatus;
+}
+
+/** `:id` params for booking routes (Express exposes them read-only — controller re-parses). */
+export function parseBookingIdParam(raw: unknown): ValidationResult<{ id: string }> {
+  const id =
+    typeof (raw as { id?: unknown } | undefined)?.id === 'string'
+      ? (raw as { id: string }).id
+      : '';
+  if (!ObjectId.isValid(id)) return { ok: false, errors: ['id must be a valid id'] };
+  return { ok: true, data: { id } };
+}
+
+/**
+ * PATCH body for manager status updates. Accepts `bookingStatus` (the schema
+ * field name) and `status` as a convenience alias for the `/status` route.
+ */
+export function parseUpdateBookingStatusBody(
+  raw: unknown,
+): ValidationResult<UpdateBookingStatusBody> {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, errors: ['body must be an object'] };
+  }
+  const body = raw as Record<string, unknown>;
+  const errors: string[] = [];
+
+  const bookingStatus = body.bookingStatus;
+  const statusAlias = body.status;
+  if (bookingStatus !== undefined && statusAlias !== undefined && bookingStatus !== statusAlias) {
+    errors.push('bookingStatus and status must match when both are provided');
+  }
+
+  const rawStatus = bookingStatus ?? statusAlias;
+  let parsed: BookingStatus | undefined;
+  if (rawStatus === undefined) {
+    errors.push('bookingStatus is required');
+  } else if (typeof rawStatus !== 'string') {
+    errors.push('bookingStatus must be a string');
+  } else {
+    const value = rawStatus.trim();
+    if (!BOOKING_STATUSES.includes(value as BookingStatus)) {
+      errors.push(`bookingStatus must be one of: ${BOOKING_STATUSES.join(', ')}`);
+    } else {
+      parsed = value as BookingStatus;
+    }
+  }
+
+  if (errors.length > 0 || parsed === undefined) {
+    return { ok: false, errors: errors.length > 0 ? errors : ['invalid bookingStatus'] };
+  }
+  return { ok: true, data: { bookingStatus: parsed } };
+}
+
+export const bookingIdParam: Validator = (value) => parseBookingIdParam(value);
+export const updateBookingStatusBody: Validator = (value) => parseUpdateBookingStatusBody(value);

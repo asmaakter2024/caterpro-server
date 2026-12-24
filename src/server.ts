@@ -10,7 +10,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { packageRoutes, packageManageRoutes } from './modules/packages/routes.js';
 import { adminCategoryRoutes, categoryRoutes } from './modules/categories/routes.js';
 import { adminUserRoutes } from './modules/users/routes.js';
-import { bookingRoutes } from './modules/bookings/routes.js';
+import { bookingManageRoutes, bookingRoutes } from './modules/bookings/routes.js';
 
 /**
  * Express application — used by the Vercel handler (api/index.ts)
@@ -55,6 +55,7 @@ app.use('/api/manager/packages', packageManageRoutes);
 // Admin alias — same role-aware handlers (admin sees/edits everything).
 app.use('/api/admin/packages', packageManageRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/manager/bookings', bookingManageRoutes);
 
 app.use(notFoundHandler);
 app.use(apiErrorHandler);

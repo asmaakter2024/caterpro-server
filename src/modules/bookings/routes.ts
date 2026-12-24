@@ -3,8 +3,17 @@ import { requireAuth } from '../../middleware/requireAuth.js';
 import { requireRole } from '../../middleware/requireRole.js';
 import { validate } from '../../middleware/validate.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
-import { createBooking, listMyBookings } from './controller.js';
-import { createBookingBody } from './validation.js';
+import {
+  createBooking,
+  listManagerBookings,
+  listMyBookings,
+  updateBookingStatus,
+} from './controller.js';
+import {
+  bookingIdParam,
+  createBookingBody,
+  updateBookingStatusBody,
+} from './validation.js';
 
 /**
  * Bookings feature module (§4 Bookings):
@@ -19,3 +28,19 @@ bookingRoutes.use(requireAuth, requireRole('CUSTOMER'));
 
 bookingRoutes.get('/', asyncHandler(listMyBookings));
 bookingRoutes.post('/', validate({ body: createBookingBody }), asyncHandler(createBooking));
+
+/**
+ * Manager booking routes, mounted at /api/manager/bookings:
+ *
+ *   GET   /       — CATERING_MANAGER only; bookings assigned to them.
+ *   PATCH /:id/status — CATERING_MANAGER only; owner + valid workflow transition.
+ */
+export const bookingManageRoutes = Router();
+bookingManageRoutes.use(requireAuth, requireRole('CATERING_MANAGER'));
+
+bookingManageRoutes.get('/', asyncHandler(listManagerBookings));
+bookingManageRoutes.patch(
+  '/:id/status',
+  validate({ params: bookingIdParam, body: updateBookingStatusBody }),
+  asyncHandler(updateBookingStatus),
+);

@@ -132,6 +132,43 @@ export async function findBookingsByCustomer(customerId: string): Promise<Bookin
 }
 
 /**
+ * Manager's assigned bookings, newest first (§4 Bookings — ownership enforced
+ * in the query). Matches both stored forms of `manager`: string id and ObjectId.
+ */
+export async function findBookingsByManager(managerId: string): Promise<BookingRecord[]> {
+  if (!managerId) return [];
+  const managerFilter = ObjectId.isValid(managerId)
+    ? { $in: [managerId, new ObjectId(managerId)] }
+    : managerId;
+  const docs = await (await bookings())
+    .find({ manager: managerFilter })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray();
+  return docs.map(mapBooking);
+}
+
+/** Any booking by id — used for manager ownership checks before status updates. */
+export async function findBookingById(id: string): Promise<BookingRecord | null> {
+  if (!ObjectId.isValid(id)) return null;
+  const doc = await (await bookings()).findOne({ _id: new ObjectId(id) });
+  return doc ? mapBooking(doc) : null;
+}
+
+/** Update a booking's workflow status and return the updated record. */
+export async function updateBookingStatusById(
+  id: string,
+  bookingStatus: BookingStatus,
+): Promise<BookingRecord | null> {
+  if (!ObjectId.isValid(id)) return null;
+  const updated = await (await bookings()).findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    { $set: { bookingStatus, updatedAt: new Date() } },
+    { returnDocument: 'after' },
+  );
+  return updated ? mapBooking(updated) : null;
+}
+
+/**
  * How many bookings reference a package — §3: a package with bookings is
  * never hard-deleted (snapshots keep history intact).
  * Matches both stored forms: string id and ObjectId.
