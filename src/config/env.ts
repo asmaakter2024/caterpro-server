@@ -19,6 +19,7 @@ const REQUIRED_IN_PRODUCTION = [
   'STRIPE_WEBHOOK_SECRET',
   'GEMINI_API_KEY',
   'CORS_ORIGIN',
+  'FRONTEND_URL',
 ] as const;
 
 function read(name: string, fallback = ''): string {
@@ -69,6 +70,9 @@ export const env = {
 
   // CORS
   corsOrigin: read('CORS_ORIGIN', 'http://localhost:3000'),
+
+  // Frontend redirects (Stripe Checkout success/cancel URLs)
+  frontendUrl: read('FRONTEND_URL', localFrontendOrigin).replace(/\/+$/, ''),
 
   // MongoDB Atlas (native driver)
   mongodbUri: read('MONGODB_URI'),

@@ -11,6 +11,7 @@ import { packageRoutes, packageManageRoutes } from './modules/packages/routes.js
 import { adminCategoryRoutes, categoryRoutes } from './modules/categories/routes.js';
 import { adminUserRoutes } from './modules/users/routes.js';
 import { bookingManageRoutes, bookingRoutes } from './modules/bookings/routes.js';
+import { paymentRoutes, stripeWebhookRoutes } from './modules/payments/routes.js';
 
 /**
  * Express application — used by the Vercel handler (api/index.ts)
@@ -34,6 +35,7 @@ app.use(cors(corsOptions));
 
 // Stripe webhooks need the RAW body for signature verification.
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
+app.use('/api/webhooks/stripe', stripeWebhookRoutes);
 
 // CaterPro's custom auth endpoints (e.g. GET /api/auth/me) must be matched
 // BEFORE Better Auth's catch-all /api/auth/* handler; unmatched paths inside
@@ -56,6 +58,7 @@ app.use('/api/manager/packages', packageManageRoutes);
 app.use('/api/admin/packages', packageManageRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/manager/bookings', bookingManageRoutes);
+app.use('/api/payments', paymentRoutes);
 
 app.use(notFoundHandler);
 app.use(apiErrorHandler);
