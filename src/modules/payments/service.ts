@@ -6,11 +6,12 @@ import {
   attachStripeSession,
   findPaidPaymentByBooking,
   findPaymentAttemptByStripeRefs,
+  findPaymentsByCustomer,
   insertPaymentAttempt,
   markPaymentFailed,
   markPaymentPaid,
 } from '../../db/payments.js';
-import type { PaymentStatus, StripePaymentLookup } from '../../db/payments.js';
+import type { PaymentRecord, PaymentStatus, StripePaymentLookup } from '../../db/payments.js';
 import { ApiError } from '../../lib/apiError.js';
 import { getStripe } from '../../lib/stripe.js';
 import type { AuthUser } from '../../types/index.js';
@@ -22,6 +23,15 @@ export interface CheckoutSessionResult {
     status: PaymentStatus;
   };
   checkoutUrl: string;
+}
+
+/**
+ * Customer payment history (§4 Payments): only the authenticated customer's
+ * own payment attempts, newest first. Ownership is enforced in the database
+ * query; no client-supplied customer identifier is accepted.
+ */
+export async function getCustomerPayments(user: AuthUser): Promise<PaymentRecord[]> {
+  return findPaymentsByCustomer(user.id);
 }
 
 /**

@@ -2,9 +2,19 @@ import type { Request, Response } from 'express';
 import { ApiError } from '../../lib/apiError.js';
 import {
   createCheckoutSessionForCustomer,
+  getCustomerPayments,
   handleStripeWebhookEvent,
 } from './service.js';
 import { parseCheckoutBody } from './validation.js';
+
+/**
+ * GET /api/payments/me — authenticated CUSTOMER lists only their own payment
+ * attempts, newest first.
+ */
+export async function listMyPayments(req: Request, res: Response): Promise<void> {
+  const payments = await getCustomerPayments(req.user!);
+  res.status(200).json({ success: true, payments });
+}
 
 /**
  * POST /api/payments/checkout — authenticated CUSTOMER starts payment for

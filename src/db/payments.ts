@@ -206,6 +206,22 @@ export async function findPaymentAttemptByStripeRefs(
 }
 
 /**
+ * Customer's payment attempts, newest first (§4 Payments — ownership enforced
+ * in the query). Matches both stored forms of `customer`: string id and ObjectId.
+ */
+export async function findPaymentsByCustomer(customerId: string): Promise<PaymentRecord[]> {
+  if (!customerId) return [];
+  const customerFilter = ObjectId.isValid(customerId)
+    ? { $in: [customerId, new ObjectId(customerId)] }
+    : customerId;
+  const docs = await (await payments())
+    .find({ customer: customerFilter })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray();
+  return docs.map(mapPayment);
+}
+
+/**
  * Mark a `PENDING`/`FAILED` attempt as `PAID` (idempotent webhook update).
  * `PAID`/`REFUNDED` attempts are never overwritten, and the partial unique
  * index on `{ booking }` where `status='PAID'` rejects a second `PAID` attempt
