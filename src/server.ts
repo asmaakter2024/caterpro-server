@@ -12,6 +12,7 @@ import { adminCategoryRoutes, categoryRoutes } from './modules/categories/routes
 import { adminUserRoutes } from './modules/users/routes.js';
 import { bookingManageRoutes, bookingRoutes } from './modules/bookings/routes.js';
 import { paymentRoutes, stripeWebhookRoutes } from './modules/payments/routes.js';
+import { chatbotRoutes } from './modules/chatbot/routes.js';
 
 /**
  * Express application — used by the Vercel handler (api/index.ts)
@@ -59,6 +60,7 @@ app.use('/api/admin/packages', packageManageRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/manager/bookings', bookingManageRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/ai', chatbotRoutes);
 
 app.use(notFoundHandler);
 app.use(apiErrorHandler);

@@ -32,6 +32,19 @@ export interface PackageRecord extends PublicPackage {
   visibility: boolean;
 }
 
+/** Published package details used as live grounding data for the AI assistant (§8). */
+export interface PublishedPackageData {
+  id: string;
+  name: string;
+  description: string;
+  category: string | null;
+  pricePerPerson: number;
+  minGuestCount: number;
+  additionalInfo: string;
+  manager: string;
+  menuItems: MenuItem[];
+}
+
 interface PackageDoc extends Document {
   name?: string;
   description?: string;
@@ -151,6 +164,20 @@ function mapRecord(doc: PackageDoc): PackageRecord {
   };
 }
 
+function mapPublished(doc: PackageDoc): PublishedPackageData {
+  return {
+    id: String(doc._id),
+    name: (doc.name as string) ?? '',
+    description: (doc.description as string) ?? '',
+    category: doc.category ? String(doc.category) : null,
+    pricePerPerson: (doc.pricePerPerson as number) ?? 0,
+    minGuestCount: (doc.minGuestCount as number) ?? 0,
+    additionalInfo: (doc.additionalInfo as string) ?? '',
+    manager: doc.manager ? String(doc.manager) : '',
+    menuItems: mapMenuItems(doc.menuItems),
+  };
+}
+
 function toStoredMenuItems(items: MenuItemInput[]): Document[] {
   return items.map((item) => ({
     _id: new ObjectId(),
@@ -213,6 +240,28 @@ export async function findPublicPackageById(id: string): Promise<PackageRecord |
     visibility: { $ne: false },
   });
   return doc ? mapRecord(doc) : null;
+}
+
+/**
+ * Every published package (active and not admin-hidden) with its embedded
+ * menu items — read-only grounding data for the AI assistant (§8).
+ */
+export async function findPublishedPackages(): Promise<PublishedPackageData[]> {
+  const docs = await (await packages())
+    .find({ isActive: true, visibility: { $ne: false } })
+    .project({
+      name: 1,
+      description: 1,
+      category: 1,
+      pricePerPerson: 1,
+      minGuestCount: 1,
+      additionalInfo: 1,
+      manager: 1,
+      menuItems: 1,
+    })
+    .sort({ name: 1, _id: 1 })
+    .toArray();
+  return docs.map(mapPublished);
 }
 
 /** Any package by id — ownership checks before manager edits/deletes (§5). */
