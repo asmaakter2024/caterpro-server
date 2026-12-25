@@ -1,11 +1,28 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
-import { jwt } from 'better-auth/plugins';
+import { admin, createAccessControl, jwt } from 'better-auth/plugins';
 import { toNodeHandler } from 'better-auth/node';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { env } from '../config/env.js';
 import { getMongoClient } from '../config/db.js';
 import { ApiError } from './apiError.js';
+
+/**
+ * Admin plugin access is limited to the single capability the app needs:
+ * resetting a manager's password through Better Auth's supported API.
+ */
+const passwordResetAccess = createAccessControl({
+  user: ['set-password'],
+  session: [],
+});
+const passwordResetAdminRole = passwordResetAccess.newRole({
+  user: ['set-password'],
+  session: [],
+});
+const noPluginAccessRole = passwordResetAccess.newRole({
+  user: [],
+  session: [],
+});
 
 /**
  * Better Auth instance: MongoDB adapter + JWT plugin + profile schema extension
@@ -50,7 +67,21 @@ function createAuth() {
       },
     },
     // JWT plugin: issues the bearer tokens the frontend sends on API calls.
-    plugins: [jwt()],
+    // Admin plugin: exposes Better Auth's supported setUserPassword API for
+    // the admin-only manager password reset. Only `set-password` is granted;
+    // `defaultRole` keeps new registrations as CUSTOMER under the app's roles.
+    plugins: [
+      jwt(),
+      admin({
+        defaultRole: 'CUSTOMER',
+        adminRoles: ['ADMIN'],
+        roles: {
+          ADMIN: passwordResetAdminRole,
+          CUSTOMER: noPluginAccessRole,
+          CATERING_MANAGER: noPluginAccessRole,
+        },
+      }),
+    ],
   });
 }
 

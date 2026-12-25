@@ -1,3 +1,4 @@
+import { ObjectId } from 'mongodb';
 import type { ValidationResult, Validator } from '../../middleware/validate.js';
 
 /** Validated body for POST /api/admin/users/managers (admin-created account). */
@@ -37,3 +38,48 @@ export function parseCreateManagerBody(raw: unknown): ValidationResult<CreateMan
 }
 
 export const createManagerBody: Validator = (value) => parseCreateManagerBody(value);
+
+/** Validated body for PATCH /api/admin/users/managers/:id/password. */
+export interface ResetManagerPasswordBody {
+  newPassword: string;
+}
+
+export function parseResetManagerPasswordBody(
+  raw: unknown,
+): ValidationResult<ResetManagerPasswordBody> {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, errors: ['body must be an object'] };
+  }
+  const body = raw as Record<string, unknown>;
+  const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+
+  if (!newPassword) return { ok: false, errors: ['newPassword is required'] };
+  if (newPassword.length < 8) {
+    return { ok: false, errors: ['newPassword must be at least 8 characters'] };
+  }
+  if (newPassword.length > 128) {
+    return { ok: false, errors: ['newPassword must be at most 128 characters'] };
+  }
+  return { ok: true, data: { newPassword } };
+}
+
+export const resetManagerPasswordBody: Validator = (value) =>
+  parseResetManagerPasswordBody(value);
+
+/**
+ * `:id` for manager password reset accepts the manager's user ID or email so
+ * admins can target an existing account without an extra lookup endpoint.
+ */
+export function parseManagerTargetParam(raw: unknown): ValidationResult<{ id: string }> {
+  const id =
+    typeof (raw as { id?: unknown } | undefined)?.id === 'string'
+      ? (raw as { id: string }).id.trim()
+      : '';
+  if (!id) return { ok: false, errors: ['id is required'] };
+  if (!ObjectId.isValid(id) && !(id.length <= 254 && EMAIL_RE.test(id))) {
+    return { ok: false, errors: ['id must be a valid manager id or email'] };
+  }
+  return { ok: true, data: { id } };
+}
+
+export const managerTargetParam: Validator = (value) => parseManagerTargetParam(value);
