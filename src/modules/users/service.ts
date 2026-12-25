@@ -2,7 +2,8 @@ import { ObjectId } from 'mongodb';
 import { ApiError } from '../../lib/apiError.js';
 import { getMongoClient } from '../../config/db.js';
 import { getAuth } from '../../lib/auth.js';
-import type { CreateManagerBody } from './validation.js';
+import { findUserProfileById, type UserProfile } from '../../db/users.js';
+import type { CreateManagerBody, UpdateBusinessProfileBody, UpdateProfileBody } from './validation.js';
 
 export interface CreatedManager {
   id: string;
@@ -90,4 +91,78 @@ export async function resetManagerPasswordForAccount(
     email: typeof manager.email === 'string' ? manager.email : '',
     role: 'CATERING_MANAGER',
   };
+}
+
+/**
+ * Update the authenticated user's own editable profile fields only (§4/§5).
+ * The user id comes exclusively from `req.user` (JWT + DB re-read); role,
+ * email and isActive are never in the update object even if supplied.
+ */
+export async function updateOwnProfile(
+  userId: string,
+  patch: UpdateProfileBody,
+): Promise<UserProfile> {
+  if (!ObjectId.isValid(userId)) throw new ApiError(404, 'Account no longer exists');
+
+  const fields: {
+    name?: string;
+    phone?: string;
+    address?: string;
+    image?: string;
+    updatedAt: Date;
+  } = { updatedAt: new Date() };
+
+  if (patch.name !== undefined) fields.name = patch.name;
+  if (patch.phone !== undefined) fields.phone = patch.phone;
+  if (patch.address !== undefined) fields.address = patch.address;
+  if (patch.image !== undefined) fields.image = patch.image;
+
+  const result = await getMongoClient()
+    .db()
+    .collection('users')
+    .updateOne({ _id: new ObjectId(userId) }, { $set: fields });
+  if (result.matchedCount === 0) throw new ApiError(404, 'Account no longer exists');
+
+  const profile = await findUserProfileById(userId);
+  if (!profile) throw new ApiError(404, 'Account no longer exists');
+  return profile;
+}
+
+/**
+ * Update a CATERING_MANAGER's own business profile fields (§4 manager profile).
+ * The user id comes only from `req.user`; the route's role middleware restricts
+ * access to managers and validation whitelists business fields only.
+ */
+export async function updateOwnBusinessProfile(
+  userId: string,
+  patch: UpdateBusinessProfileBody,
+): Promise<UserProfile> {
+  if (!ObjectId.isValid(userId)) throw new ApiError(404, 'Account no longer exists');
+
+  const fields: {
+    businessName?: string;
+    businessDescription?: string;
+    businessPhone?: string;
+    businessAddress?: string;
+    businessImage?: string;
+    updatedAt: Date;
+  } = { updatedAt: new Date() };
+
+  if (patch.businessName !== undefined) fields.businessName = patch.businessName;
+  if (patch.businessDescription !== undefined) {
+    fields.businessDescription = patch.businessDescription;
+  }
+  if (patch.businessPhone !== undefined) fields.businessPhone = patch.businessPhone;
+  if (patch.businessAddress !== undefined) fields.businessAddress = patch.businessAddress;
+  if (patch.businessImage !== undefined) fields.businessImage = patch.businessImage;
+
+  const result = await getMongoClient()
+    .db()
+    .collection('users')
+    .updateOne({ _id: new ObjectId(userId) }, { $set: fields });
+  if (result.matchedCount === 0) throw new ApiError(404, 'Account no longer exists');
+
+  const profile = await findUserProfileById(userId);
+  if (!profile) throw new ApiError(404, 'Account no longer exists');
+  return profile;
 }

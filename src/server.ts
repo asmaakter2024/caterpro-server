@@ -9,7 +9,7 @@ import { healthRoutes } from './modules/health/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { packageRoutes, packageManageRoutes } from './modules/packages/routes.js';
 import { adminCategoryRoutes, categoryRoutes } from './modules/categories/routes.js';
-import { adminUserRoutes } from './modules/users/routes.js';
+import { adminUserRoutes, userRoutes } from './modules/users/routes.js';
 import { bookingManageRoutes, bookingRoutes } from './modules/bookings/routes.js';
 import { paymentRoutes, stripeWebhookRoutes } from './modules/payments/routes.js';
 import { chatbotRoutes } from './modules/chatbot/routes.js';
@@ -53,6 +53,7 @@ app.use('/api/health', healthRoutes);
 app.use('/api/packages', packageRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/admin/categories', adminCategoryRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/admin/users', adminUserRoutes);
 app.use('/api/manager/packages', packageManageRoutes);
 // Admin alias — same role-aware handlers (admin sees/edits everything).
