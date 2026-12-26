@@ -41,6 +41,11 @@ function createAuth() {
     // Origins allowed to make cross-origin auth calls (Better Auth origin/CSRF checks).
     // Built in config/env.ts: local frontend origin in dev, production URLs from env.
     trustedOrigins: env.betterAuthTrustedOrigins,
+    // The Vercel frontend and API are cross-site, so browsers require these
+    // attributes for the session cookie to be accepted and sent.
+    ...(env.isProduction
+      ? { advanced: { defaultCookieAttributes: { sameSite: 'none' as const, secure: true } } }
+      : {}),
     // Falls back to the BETTER_AUTH_SECRET env var / better-auth's dev default when
     // empty. Production already failed fast in config/env.ts if the secret is missing.
     secret: env.betterAuthSecret || undefined,

@@ -91,6 +91,11 @@ reviews, AI) arrives in later stages per `PROJECT_ARCHITECTURE.md` §4.
   without them).
 - Better Auth: `BETTER_AUTH_URL=https://<your-api-domain>` (origin only) and
   `BETTER_AUTH_SECRET` from `openssl rand -base64 32`.
+- Frontend auth client: set `NEXT_PUBLIC_API_URL` (or its explicit override
+  `NEXT_PUBLIC_BETTER_AUTH_URL`) to the API origin. Google sign-in additionally
+  requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the API project, with
+  `https://<your-api-domain>/api/auth/callback/google` registered as an authorized
+  redirect URI in Google Cloud.
 - Stripe webhook URL: `https://<your-api-domain>/api/webhooks/stripe`
   (raw-body signature verification is already wired).
 
